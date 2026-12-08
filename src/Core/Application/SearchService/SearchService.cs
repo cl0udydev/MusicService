@@ -6,40 +6,36 @@ namespace MusicService.Core.Applic.SearchService;
 
 public class SearchService
 {
-    private IMusicSource _musicSource;
+    private ResponseDataParser _musicParser;
     private readonly Parser _parser;
     private readonly HttpService _httpService;
 
-    public SearchService(IMusicSource source)
+    public SearchService(ResponseDataParser parser)
     {
-        _musicSource = source;
+        _musicParser = parser;
         _parser = new Parser();
         _httpService = new HttpService();
     }
 
-    public void ChangeSource(IMusicSource source)
+    public void ChangeSource(ResponseDataParser parser)
     {
-        _musicSource = source;
+        _musicParser = parser;
     }
 
     public async Task<SearchResult> SearchTracks(string userInput)
     {
-        var source = _musicSource;
-        
-        string? configurationError = source.ValidateConfiguration();
 
-        if (configurationError != null)
-        {
-            return new SearchResult(SearchResultType.Failed, configurationError);
-        }
+        var link = _musicParser.FormingLink(userInput);
+        var htmlDocument = await _httpService.LoadHtmlAsync(link);
 
-        var link = source.FormingLink(userInput);
-        using var jsonResponse = await _httpService.GetJsonResponseAsync(link, _musicSource.RequestHeaders, NetworkErrorType.SearchError);
-
-        if (jsonResponse is null)
+        if (htmlDocument is null)
             return new SearchResult(SearchResultType.Failed, "track page not found");
 
-        return _parser.ParseSource(jsonResponse, source);
+        var tracks = _musicParser.ExtractTracks(htmlDocument);
+
+        if (tracks == null) return new SearchResult(SearchResultType.Failed, "parse result is null");
+
+        return new SearchResult(SearchResultType.Successfully, tracks, "successfuly");
     }
 
     public async Task<SearchResult> SearchLyrics(string lyricsUrl)
