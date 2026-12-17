@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using MusicService.Core.Domain.Tracks;
 
 namespace MusicService.Core.Domain;
 
@@ -12,10 +13,10 @@ public class Playlist
     
     [JsonInclude]
     [JsonPropertyName("Tracks")]
-    private List<Track> _tracks;
+    private List<DownloadedTrack> _tracks;
 
     [JsonIgnore]
-    public List<Track> Tracks => _tracks; // kludge that weakens encapsulation
+    public List<DownloadedTrack> Tracks => _tracks; // kludge that weakens encapsulation
 
     [JsonConstructor]
     public Playlist(int id)
@@ -26,7 +27,7 @@ public class Playlist
     }
 
 
-    public void AddTrack(Track track)
+    public void AddTrack(DownloadedTrack track)
     {
         if (_tracks.Contains(track))
         {
@@ -36,7 +37,7 @@ public class Playlist
     }
 
 
-    public void RemoveTrack(Track track)
+    public void RemoveTrack(DownloadedTrack track)
     {
         if (!_tracks.Contains(track))
         {
@@ -46,11 +47,11 @@ public class Playlist
     }
 
 
-    public void ReplaceTracks(List<Track> tracks)
+    public void ReplaceTracks(List<DownloadedTrack> tracks)
     {
         _tracks.Clear();
 
-        foreach (Track track in tracks)
+        foreach (DownloadedTrack track in tracks)
         {
             AddTrack(track);    
         }

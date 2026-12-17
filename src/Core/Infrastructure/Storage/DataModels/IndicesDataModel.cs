@@ -7,12 +7,13 @@ namespace MusicService.Core.Infrastructure.Storage.DataModels;
 public class IndicesDataModel: IIndicesDataModel
 {
     private readonly string filePath;
-    public string FilePath => filePath;
+    public string DataPath => filePath;
     
 
     public IndicesDataModel(string directoryPath)
     {
         filePath = Path.Combine(directoryPath, "indices.json");
+        
     }
 
 
