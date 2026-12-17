@@ -22,6 +22,7 @@
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="HtmlAgilityPack" Version="1.13.0" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.66.0" />
     <PackageReference Include="NAudio" Version="3.1.0" />
     <PackageReference Include="NAudio.Wasapi" Version="3.1.0" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
