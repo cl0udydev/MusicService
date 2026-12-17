@@ -9,7 +9,7 @@ namespace MusicService.Core.Infrastructure.Storage.DataModels;
 public class PlaylistsDataModel: IPlaylistsDataModel
 {
     private readonly string filePath;
-    public string FilePath => filePath;
+    public string DataPath => filePath;
     
 
     public PlaylistsDataModel(string directoryPath)

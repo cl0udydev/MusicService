@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using MusicService.Core.Domain;
+using MusicService.Core.Domain.Tracks;
 
 namespace MusicService.Core.Applic.SearchService;
 
@@ -9,11 +9,11 @@ public readonly struct SearchResult
 {
     public SearchResultType Type { get; }
     public string Message { get; }
-    public List<Track>? Tracks { get; }
+    public List<SearchedTrack>? Tracks { get; }
     public string? Lyrics { get; }
     public byte[]? CoverBytes { get; }
 
-    public SearchResult(SearchResultType type, List<Track> tracks, string message)
+    public SearchResult(SearchResultType type, List<SearchedTrack> tracks, string message)
     {
         if (type != SearchResultType.Successfully)
         {

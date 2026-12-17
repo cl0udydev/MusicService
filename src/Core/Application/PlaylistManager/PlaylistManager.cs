@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using MusicService.Core.Domain;
+using MusicService.Core.Domain.Tracks;
 using MusicService.Core.Infrastructure.Storage;
 
 namespace MusicService.Core.Applic.PlaylistManager;
@@ -17,7 +18,7 @@ public class PlaylistManager
 
     private PlaylistManager()
     {
-        allocatedIdLimit = 0; // stub
+        allocatedIdLimit = 1; // stub
         playlists = new(); // stub
         availableIds = new(); // stub
     }
@@ -35,9 +36,13 @@ public class PlaylistManager
 
     private async Task InitAsync()
     {
+        playlists[0] = new Playlist(0);
+        var baseTracks = AppDataService.MainPath.GetTracksFromDirectory();
+        if (baseTracks != null) playlists[0].ReplaceTracks(baseTracks);
+
         allocatedIdLimit = await AppDataService.Indices.Load();
         playlists = await AppDataService.Playlists.Load();
-
+        
         foreach (var index in Enumerable.Range(1, allocatedIdLimit))
         {
             if (!playlists.ContainsKey(index))
@@ -66,14 +71,13 @@ public class PlaylistManager
         if (!playlists.Remove(id))
             throw new KeyNotFoundException($"Playlist with ID {id} was not found.");
 
-        
         availableIds.Enqueue(id);
 
         await AppDataService.Playlists.Save(playlists);
     }
 
 
-    public async Task AddTrackToPlaylist(int id, Track track)
+    public async Task AddTrackToPlaylist(int id, DownloadedTrack track)
     {
         if (!playlists.ContainsKey(id))
             throw new KeyNotFoundException($"Playlist with ID {id} was not found.");
@@ -84,12 +88,18 @@ public class PlaylistManager
     }
 
     
-    public async Task DeleteTrackFromPlaylist(int id, Track track)
+    public async Task DeleteTrackFromPlaylist(int id, DownloadedTrack track)
     {
         if (!playlists.ContainsKey(id))
             throw new KeyNotFoundException($"Playlist with ID {id} was not found.");
         
         playlists[id].RemoveTrack(track);
+
+        if (id == 0)
+        {
+            await RecreatePlaylistsAsync();
+            return;
+        }
 
         await AppDataService.Playlists.Save(playlists);
     }
@@ -131,5 +141,34 @@ public class PlaylistManager
         {
             availableIds.Enqueue(i);
         }
+    }
+
+
+    private async Task RecreatePlaylistsAsync()
+    {
+        var baseTracks = AppDataService.MainPath.GetTracksFromDirectory();
+
+        if (baseTracks == null) return;
+
+        var baseTracksHashSet = new HashSet<DownloadedTrack>(baseTracks);
+
+        foreach (var playlist in playlists.Values)
+        {
+            foreach(var track in playlist.Tracks)
+            {
+                if (!baseTracksHashSet.Contains(track))
+                {
+                    playlist.RemoveTrack(track);
+                }
+            }
+            
+            if (playlist.Tracks.Count == 0)
+            {
+                playlists.Remove(playlist.Id);
+                availableIds.Enqueue(playlist.Id);
+            }
+        }
+
+        await AppDataService.Playlists.Save(playlists);
     }
 }
