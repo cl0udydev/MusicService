@@ -13,23 +13,5 @@ namespace MusicService.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    private PlaylistManager playlistManager;
-    private PlaybackController playbackController;
-    private AudioService audioService;
-    private SearchService searchService;
-
-    public MainViewModel()
-    {
-        searchService = new SearchService(new AudiusMusicSource());
-        audioService = new AudioService();
-        playbackController = new PlaybackController(audioService);
-    }
-    
-    
-    public async Task InitializeAsync()
-    {
-        AppDataService.InitAppData();
-        playlistManager = await PlaylistManager.CreateAsync();
-    }
 
 }

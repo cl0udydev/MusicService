@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.IO;
 using System.Threading.Tasks;
 using System.Collections.Generic;
@@ -33,23 +32,16 @@ public class MainPathDataModel: IMainPathDataModel
 
     public async Task<string> Load()
     {
-        await using FileStream openStream = File.OpenRead(filePath);
-
-        var result = await JsonSerializer.DeserializeAsync<string>(openStream);
-
-        return result ?? mainPath;
+        mainPath = await File.ReadAllTextAsync(filePath);
+        return mainPath;
     }
 
 
     public async Task Save(string newPath)
     {
-        await using FileStream createStream = File.Create(filePath);
-        
-        await JsonSerializer.SerializeAsync(createStream, newPath);
-
+        await File.WriteAllTextAsync(filePath, newPath);
         mainPath = newPath;
     }
-
 
 
     public List<DownloadedTrack>? GetTracksFromDirectory()

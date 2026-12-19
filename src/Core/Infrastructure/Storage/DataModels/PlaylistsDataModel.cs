@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using MusicService.Core.Domain;
+using System.Linq;
 
 namespace MusicService.Core.Infrastructure.Storage.DataModels;
 
@@ -39,6 +40,11 @@ public class PlaylistsDataModel: IPlaylistsDataModel
 
         var result = await JsonSerializer.DeserializeAsync<Dictionary<int, Playlist>>(openStream, options);
 
+
+
+        result = result?.Where(pair => pair.Key != 0)
+        .ToDictionary(pair => pair.Key, pair => pair.Value);
+
         return result ?? new Dictionary<int, Playlist>();
     }
 
@@ -53,6 +59,10 @@ public class PlaylistsDataModel: IPlaylistsDataModel
 
         await using FileStream createStream = File.Create(filePath);
 
-        await JsonSerializer.SerializeAsync(createStream, playlists, options);
+        Dictionary<int, Playlist> withoutZeroPlaylists = playlists
+        .Where(pair => pair.Key != 0)
+        .ToDictionary(pair => pair.Key, pair => pair.Value);
+
+        await JsonSerializer.SerializeAsync(createStream, withoutZeroPlaylists, options);
     }
 }

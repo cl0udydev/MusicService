@@ -3,14 +3,15 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using MusicService.Core.Audio;
 using MusicService.Core.Domain;
+using MusicService.Core.Domain.Tracks;
 using NAudio.Wave;
 
 namespace MusicService.Core.Applic.PlaybackController;
 
 public class PlaybackController
 {
-    private Track? currentTrack;
-    public Track? CurrentTrack => currentTrack;
+    private DownloadedTrack? currentTrack;
+    public DownloadedTrack? CurrentTrack => currentTrack;
     public event Action? CurrentTrackChanged;
 
     private Playlist? playlist;
@@ -26,7 +27,7 @@ public class PlaybackController
 
     private bool isShuffle;
     public bool IsShuffle => isShuffle;
-    private List<Track>? shuffledTracks;
+    private List<DownloadedTrack>? shuffledTracks;
 
 
     public void ChangeLooped()
@@ -65,7 +66,7 @@ public class PlaybackController
     {
         if (isLooped)
         {
-            _audioService.ResetUrl();
+            _audioService.ResetFilePath();
             await PlayTrackAsync();
         }
         else if (isShuffle)
@@ -110,7 +111,7 @@ public class PlaybackController
     {
         if (currentTrack == null) return;
 
-        await _audioService.PlayAsync(currentTrack.Link);
+        await _audioService.PlayAsync(currentTrack.Path);
     }
 
 
@@ -169,9 +170,9 @@ public class PlaybackController
     }
 
 
-    private List<Track> ShuffleIntermediateTracks(List<Track> tracks)
+    private List<DownloadedTrack> ShuffleIntermediateTracks(List<DownloadedTrack> tracks)
     {
-        var tempTracks = new List<Track>(tracks);
+        var tempTracks = new List<DownloadedTrack>(tracks);
 
         for (int i = tempTracks.Count - 1; i > 0; i--)
         {
