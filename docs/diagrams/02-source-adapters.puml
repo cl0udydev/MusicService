@@ -1,0 +1,28 @@
+@startuml
+title Source-specific HTML parsing
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+abstract class ResponseDataParser {
+  + FormingLink(userInput): string
+  + ExtractTracks(inputData): List<SearchedTrack>
+}
+class HitmoResponseDataParser {
+  + FormingLink(userInput): string
+  + ExtractTracks(htmlDocument): List<SearchedTrack>
+}
+class SearchedTrack {
+  + PageLink: string
+  + HtmlClass: string
+  + CoverLink: string
+}
+HitmoResponseDataParser --|> ResponseDataParser
+HitmoResponseDataParser ..> SearchedTrack : extracts
+@enduml

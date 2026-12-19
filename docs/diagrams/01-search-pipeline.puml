@@ -1,0 +1,46 @@
+@startuml
+title Track search pipeline
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class SearchService {
+  - _musicParser: ResponseDataParser
+  - _parser: Parser
+  - _httpService: HttpService
+  + ChangeSource(parser): void
+  + SearchTracks(query): Task<SearchResult>
+  + SearchLyrics(url): Task<SearchResult>
+  + SearchCover(url): Task<SearchResult>
+}
+abstract class ResponseDataParser {
+  + FormingLink(query): string
+  + ExtractTracks(data): List<SearchedTrack>
+}
+class HttpService <<internal>> {
+  + LoadHtmlAsync(url): Task<HtmlDocument>
+  + GetJsonResponseAsync(url): Task<JsonDocument>
+  + DownloadImageBytesAsync(url): Task<byte[]>
+}
+class Parser {
+  + ParseLyrics(document): SearchResult
+}
+class SearchResult <<struct>> {
+  + Type: SearchResultType
+  + Message: string
+  + Tracks: List<SearchedTrack>
+  + Lyrics: string
+  + CoverBytes: byte[]
+}
+SearchService --> ResponseDataParser : selected source parser
+SearchService ..> HttpService : HTTP requests
+SearchService ..> Parser : lyrics parsing
+SearchService ..> SearchResult : returns
+Parser ..> SearchResult : creates
+@enduml

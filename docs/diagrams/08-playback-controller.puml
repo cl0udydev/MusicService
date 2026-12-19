@@ -1,0 +1,44 @@
+@startuml
+title Playback control
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class PlaybackController {
+  - currentTrack: DownloadedTrack?
+  - playlist: Playlist?
+  - _index: int
+  - isLooped: bool
+  - isShuffle: bool
+  + ChangePlaylist(playlist, index): void
+  + PlayTrackAsync(): Task
+  + PlayNextTrackAsync(): Task
+  + PlayPreviousTrackAsync(): Task
+  + ChangeLooped(): void
+  + ChangeShuffle(): void
+  + StopTrack(): void
+  + PauseTrack(): void
+}
+class Playlist {
+  + Tracks: List<DownloadedTrack>
+}
+class DownloadedTrack {
+  + Path: string
+  + Name: string
+  + Artist: string
+}
+class AudioService {
+  + PlayAsync(filePath): Task
+  + Stop(): void
+  + Pause(): void
+}
+PlaybackController --> Playlist : current playlist
+PlaybackController ..> DownloadedTrack : selects current track
+PlaybackController --> AudioService : controls output
+@enduml

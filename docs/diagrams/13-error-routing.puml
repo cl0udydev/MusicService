@@ -1,0 +1,40 @@
+@startuml
+title Centralized error routing
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class HttpService <<internal>> {
+  + LoadHtmlAsync(...)
+  + GetJsonResponseAsync(...)
+  + DownloadImageBytesAsync(...)
+}
+class AudioService {
+  + PlayAsync(filePath): Task
+  + TrackFinished: Action
+  + PlaybackStateChanged: Action<PlaybackState>
+}
+class NetworkErrorsSystem <<static>> {
+  - ErrorHandlers: Dictionary<NetworkErrorType, Action<Exception>>
+  + EmitNetworkError(exception, type): void
+  + SearchErrorTriggered: Action<Exception>
+  + PlaybackErrorTriggered: Action<Exception>
+  + ResourceLoadingTriggered: Action<Exception>
+  + LyricsErrorTriggered: Action<Exception>
+}
+enum NetworkErrorType {
+  SearchError
+  PlaybackError
+  LoadingError
+  LyricsError
+}
+HttpService ..> NetworkErrorsSystem : reports HTTP failures
+AudioService ..> NetworkErrorsSystem : reports playback failures
+NetworkErrorsSystem ..> NetworkErrorType : selects event channel
+@enduml

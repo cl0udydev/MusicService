@@ -1,196 +1,206 @@
 # MusicService
 
-MusicService is a Windows desktop music player built with **C#**, **.NET 10** and **Avalonia UI**. It searches for tracks on external music websites, plays audio from the links returned by those sources, and keeps playlists between application launches.
+MusicService is a desktop music application built with **C#**, **.NET 10** and **Avalonia UI**. It discovers tracks through external music sources, downloads audio files, builds a local music library, manages playlists and plays local files.
 
-The application stores track information and source URLs. It does not build or maintain a local library of downloaded audio files.
-
-> **Project status:** the search, playback, playlist and storage services are in place. The Avalonia layout has been started, and the ViewModels are currently being connected to its bindings and commands.
+The code is organized around focused subsystems: source parsing, track models, file downloading, library scanning, playlist management, playback, persistence and the desktop interface. The UML diagrams below are placed beside the subsystem they describe instead of being collected in a separate gallery.
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-black.svg)](LICENSE)
 
-## What the application does
-
-- Searches for tracks through configurable music-source adapters.
-- Plays audio from the URLs returned by those sources.
-- Keeps playlists and track metadata in local JSON files.
-- Loads cover images from the image URLs found in search results.
-- Looks up lyrics through the LRCLIB API.
-- Provides playback logic for previous/next, shuffle and repeat-one.
-
-Track availability depends on the external services. MusicService does not host the audio or grant rights to use content provided by those services.
-
-## How the application works
+## Core subsystems
 
 ### 1. Track search
 
-The search logic is split between `SearchService`, `HttpService`, `Parser` and an `IMusicSource` implementation.
+`SearchService` coordinates the search process. It asks the selected `ResponseDataParser` to build a source-specific search URL, uses `HttpService` to retrieve the page and receives the extracted `SearchedTrack` objects. The same service requests lyrics and cover artwork through the HTTP layer. `Parser` converts LRCLIB JSON responses into a `SearchResult`.
 
-1. `SearchService` takes the search text and asks the selected `IMusicSource` to form the website's search URL.
-2. `HttpService` downloads the page and loads its HTML into an `HtmlDocument`.
-3. `Parser` uses the selected source adapter to locate the track nodes and read each track's title, artist, duration, audio URL and cover URL.
-4. For each valid result, the parser creates a `Track`. The service returns the tracks inside a `SearchResult`.
+![UML class diagram of the search pipeline](docs/diagrams/01-search-pipeline.svg)
 
-The source-specific HTML selectors are kept out of `SearchService`. This means that another website can be added by implementing `IMusicSource`, without rewriting the search and parsing flow.
+[PlantUML source](docs/diagrams/01-search-pipeline.puml)
 
-![UML class diagram for track search, lyrics and artwork](docs/diagrams/search-architecture.svg)
+### 2. Source-specific parsing
 
-[PlantUML source](docs/diagrams/search-architecture.puml)
+`ResponseDataParser` defines the contract for a music source: build its search URL and extract track information from the response. `HitmoResponseDataParser` implements this contract for Hitmo's page structure and creates `SearchedTrack` instances containing the page link, download-button class and cover link.
 
-#### Music-source adapters
+This separation keeps website-specific selectors outside the search coordinator. A new source can be added as another parser implementation.
 
-Each adapter knows the page structure of one website. `HitmoMusicSource` and `LightAudioMusicSource` both implement `IMusicSource`; they provide the search URL and the selectors used to extract the track information.
+![UML class diagram of source-specific parsing](docs/diagrams/02-source-adapters.svg)
 
-![UML class diagram for music-source adapters](docs/diagrams/source-adapters.svg)
+[PlantUML source](docs/diagrams/02-source-adapters.puml)
 
-[PlantUML source](docs/diagrams/source-adapters.puml)
+### 3. Track domain models
 
-These integrations read third-party website HTML rather than official APIs. A markup change on a source website may require updating its adapter.
+`BaseTrack` contains the metadata shared by all tracks: name, artist and duration. `SearchedTrack` represents a result returned by an external source and stores the links or selectors needed by the download flow. `DownloadedTrack` represents an audio file available on the local machine and stores its file path, cover bytes and lyrics link.
 
-### 2. Lyrics and cover images
+`DownloadedTrack` equality is based on its file path, allowing the same local file to be recognized across library scans and playlists.
 
-Lyrics and artwork use separate requests; neither is treated as part of the audio stream.
+<img src="docs/diagrams/03-track-models.svg" alt="UML class diagram of track domain models" width="480" />
 
-For lyrics, `Parser` creates an LRCLIB lookup URL from the artist and track title and stores it in `Track.LyricsLink`. When lyrics are requested, `SearchService.SearchLyrics` asks `HttpService` for the JSON response. `Parser.ParseLyrics` reads `plainLyrics` first and falls back to `syncedLyrics` when plain text is not available.
+[PlantUML source](docs/diagrams/03-track-models.puml)
 
-For artwork, the selected music-source adapter extracts an image URL. `SearchService.SearchCover` passes it to `HttpService.DownloadBitmapAsync`, which returns an Avalonia `Bitmap` for presentation in the interface.
+### 4. File downloading
 
-The search diagram above shows the classes used for both operations: `SearchService`, `HttpService`, `Parser` and `SearchResult`.
+`WebDownloader` uses Microsoft Playwright to automate a browser session. It opens the selected track page, locates the download button by its CSS class, waits for the browser download event and saves the suggested filename in the target directory. The method returns the saved file path, which can then be indexed by the local library scanner.
 
-### 3. Audio playback
+![UML class diagram of the browser download component](docs/diagrams/04-web-downloader.svg)
 
-`PlaybackController` manages the current playlist, current track and track index. It handles previous/next navigation, shuffle and repeat-one. When a track finishes naturally, the controller selects what should play next according to the active playback mode.
+[PlantUML source](docs/diagrams/04-web-downloader.puml)
 
-`AudioService` is responsible for audio output. It uses NAudio's `MediaFoundationReader` to read from the track URL and `WasapiPlayer` to play the stream. It also handles pause, stop, seeking, volume, playback-state notifications and the natural end of a track.
+### 5. Local music library
 
-![UML class diagram for playback control and audio output](docs/diagrams/playback-architecture.svg)
+`MainPathDataModel` stores the library directory and scans it recursively for supported audio files. TagLib reads each file's metadata and embedded artwork. When a track has no embedded cover, the scanner uses the application's default cover asset. Each recognized file becomes a `DownloadedTrack` containing its path and metadata.
 
-[PlantUML source](docs/diagrams/playback-architecture.puml)
+The default library path points to a directory under the application's data directory. The configured path is stored separately so the library location can be changed without changing playlist serialization.
 
-The current audio implementation uses Windows-specific components, so this version of the application targets Windows.
+![UML class diagram of local library scanning](docs/diagrams/05-library-scanning.svg)
 
-### 4. Playlists
+[PlantUML source](docs/diagrams/05-library-scanning.puml)
 
-`PlaylistManager` owns the collection of playlists and provides operations for creating and deleting playlists, renaming them, and adding or removing tracks. Playlist IDs are allocated from a reusable queue; when the queue is empty, the manager expands the ID pool and updates its saved limit.
+### 6. Playlist domain entity
 
-A `Playlist` contains a collection of `Track` objects. A `Track` stores metadata and links to the audio, artwork and lyrics sources, not an audio file.
+`Playlist` represents a named collection of `DownloadedTrack` objects. It provides operations for adding, removing and replacing tracks, as well as changing the playlist name. Duplicate entries are prevented through the track equality contract.
 
-![UML class diagram for playlist management](docs/diagrams/playlist-management.svg)
+<img src="docs/diagrams/06-playlist-entity.svg" alt="UML class diagram of the Playlist entity" width="480" />
 
-[PlantUML source](docs/diagrams/playlist-management.puml)
+[PlantUML source](docs/diagrams/06-playlist-entity.puml)
 
-### 5. Local data and persistence
+### 7. Playlist management
 
-Application data is stored under the current user's local application data directory:
+`PlaylistManager` owns the playlist dictionary and coordinates playlist operations. It creates and deletes playlists, updates their contents and names, and allocates reusable playlist IDs through an ID queue. Changes are persisted through `AppDataService` and its data models.
+
+The local library is represented separately from user-created playlists, while playlist entries refer to local `DownloadedTrack` objects.
+
+<img src="docs/diagrams/07-playlist-manager.svg" alt="UML class diagram of playlist management" width="480" />
+
+[PlantUML source](docs/diagrams/07-playlist-manager.puml)
+
+### 8. Playback control
+
+`PlaybackController` manages the active playlist, selected track and current index. It provides previous/next navigation, shuffle and loop behavior. It delegates file playback to `AudioService` and reacts to the audio service's track-finished and playback-state events.
+
+![UML class diagram of playback control](docs/diagrams/08-playback-controller.svg)
+
+[PlantUML source](docs/diagrams/08-playback-controller.puml)
+
+### 9. Audio output
+
+`AudioService` is responsible for playing a local file. It opens the file through NAudio's `AudioFileReader` and sends audio to the output device created by `WasapiPlayerBuilder`. It also controls pause, stop, seeking and volume, and publishes playback-state and track-finished events.
+
+`PlaybackStopReason` distinguishes user-requested stops and track switches from natural track completion, so the controller can decide whether to advance to another track.
+
+![UML class diagram of audio output](docs/diagrams/09-audio-output.svg)
+
+[PlantUML source](docs/diagrams/09-audio-output.puml)
+
+### 10. Application data initialization
+
+`AppDataService` defines the application's data directory under the current user's local application data folder. It exposes three data model contracts: playlists, playlist indices and the local library path. `InitAppData()` creates the directory and initializes the corresponding data files.
+
+![UML class diagram of application data initialization](docs/diagrams/10-storage-bootstrap.svg)
+
+[PlantUML source](docs/diagrams/10-storage-bootstrap.puml)
+
+### 11. Persistence model implementations
+
+The generic `IDataModel<TData>` contract standardizes initialization, loading and saving. `IPlaylistsDataModel` and `IIndicesDataModel` specialize it for their respective data types. `PlaylistsDataModel` and `IndicesDataModel` implement JSON file access using `System.Text.Json`.
+
+The library path has its own `IMainPathDataModel` contract and `MainPathDataModel` implementation, which also provides the directory-scanning operation described above.
+
+![UML class diagram of persistence contracts and implementations](docs/diagrams/11-storage-implementations.svg)
+
+[PlantUML source](docs/diagrams/11-storage-implementations.puml)
+
+### 12. Desktop startup and MVVM
+
+`Program` starts the Avalonia application. `App` loads application resources and creates `MainWindow`, assigning a `MainViewModel` as its `DataContext`. `MainWindow` contains the XAML interface and window-level behavior, while `ViewModelBase` uses `ObservableObject` from CommunityToolkit.Mvvm as its base class.
+
+![UML class diagram of application startup and MVVM](docs/diagrams/12-desktop-mvvm.svg)
+
+[PlantUML source](docs/diagrams/12-desktop-mvvm.puml)
+
+### 13. Centralized error routing
+
+`NetworkErrorsSystem` provides a central event-based error channel. Services report exceptions together with a `NetworkErrorType`, and the error system routes them to the corresponding event: search, playback, resource loading or lyrics.
+
+![UML class diagram of centralized error routing](docs/diagrams/13-error-routing.svg)
+
+[PlantUML source](docs/diagrams/13-error-routing.puml)
+
+## Data directory
+
+The default application data directory is:
 
 ```text
 %LOCALAPPDATA%\MusicService\
+├── main_path.json
 ├── playlists.json
-└── indices.json
+├── indices.json
+└── tracks/
 ```
 
-- `playlists.json` stores the playlists and their track metadata.
-- `indices.json` stores the upper limit of the playlist IDs allocated so far.
-
-`AppDataService` creates the application data directory and initializes both data models. The models share the `IDataModel<TData>` contract; `IPlaylistsDataModel` and `IIndicesDataModel` specialize it for their respective data types. `PlaylistsDataModel` and `IndicesDataModel` handle JSON serialization and file access.
-
-Audio files are not copied into this directory.
-
-![UML class diagram for local JSON storage](docs/diagrams/local-storage.svg)
-
-[PlantUML source](docs/diagrams/local-storage.puml)
-
-### 6. Desktop interface and MVVM
-
-The desktop interface follows the **Model–View–ViewModel (MVVM)** approach. `App` creates `MainWindow` and assigns a `MainViewModel` as its `DataContext`. The XAML view defines the layout and binds its controls to ViewModel properties and commands.
-
-`ViewModelBase` inherits from `ObservableObject` from CommunityToolkit.Mvvm. `TrackItemViewModel` wraps a `Track` and exposes the title, artist, duration and cover image for display. `MainViewModel` owns the application services used by the screen: `PlaylistManager`, `PlaybackController`, `AudioService` and `SearchService`.
-
-The ViewModel integration is still in progress. In the current source, `MainViewModel` has its service fields and an `InitializeAsync` method, but it does not yet expose all properties and commands referenced by `MainWindow.axaml`. The startup code also needs to call `InitializeAsync` after creating the ViewModel. The window's code-behind currently handles window-level actions such as minimize and close animations.
-
-![UML class diagram for application startup and MVVM](docs/diagrams/mvvm-architecture.svg)
-
-[PlantUML source](docs/diagrams/mvvm-architecture.puml)
-
-## Architecture at a glance
-
-| Area | Responsibility |
+| File or directory | Purpose |
 | --- | --- |
-| `Domain` | `Track` and `Playlist` entities. |
-| `Application/PlaybackController` | Current track, playback state, shuffle, repeat and track navigation. |
-| `Application/PlaylistManager` | Playlist operations and persistence coordination. |
-| `Application/SearchService` | Search requests, parsing and search results. |
-| `Audio` | NAudio playback implementation. |
-| `Sources` | Website-specific implementations of `IMusicSource`. |
-| `Infrastructure` | HTTP requests and network error events. |
-| `Infrastructure/Storage` | Application data initialization and JSON data models. |
-| `ViewModels` | Presentation state exposed to Avalonia. |
-| `Views` | Avalonia XAML and window code-behind. |
+| `main_path.json` | Stores the configured local music library path. |
+| `playlists.json` | Stores user playlist data and track metadata. |
+| `indices.json` | Stores the playlist ID allocation limit. |
+| `tracks/` | Default directory for downloaded or otherwise locally available audio files. |
 
-The diagrams use standard UML class notation. Solid lines with open arrowheads represent navigable associations, dashed arrows represent dependencies, hollow triangles represent inheritance or interface realization, and the filled diamond represents composition. The SVG diagrams are embedded directly in this README. The matching `.puml` files are kept beside them in `docs/diagrams/` as editable PlantUML sources.
-
-## Technology stack
-
-| Technology | Role in the project |
-| --- | --- |
-| **C# / .NET 10** | Main application language and runtime. |
-| **Avalonia UI** | Desktop interface and XAML views. |
-| **MVVM** | Separates the views from presentation state and application logic. |
-| **CommunityToolkit.Mvvm** | Observable ViewModel base classes and MVVM helpers. |
-| **NAudio 3.1.0** | Audio reading and playback through Media Foundation and WASAPI. |
-| **HtmlAgilityPack** | Parsing HTML returned by music websites. |
-| **HttpClient** | HTTP requests for search pages, lyrics and artwork. |
-| **System.Text.Json** | Local JSON persistence and LRCLIB response parsing. |
-| **Python** | Auxiliary scripts and development tools; Python is not part of the application's runtime. |
-
-## External sources
-
-| Source | Use in MusicService |
-| --- | --- |
-| [Hitmo](https://rus.hitmos.fm/) | Track search and track metadata/links. |
-| [LightAudio](https://web.ligaudio.ru/) | Alternative track search and track metadata/links. |
-| [LRCLIB](https://lrclib.net/) | Lyrics lookup API. |
-
-These services are independent of MusicService. Their availability, catalogues, response formats, website markup, terms and access restrictions may change.
-
-## Project layout
+## Project structure
 
 ```text
 src/
-├── Audio/
-├── Domain/
-├── Application/
-│   ├── PlaybackController/
-│   ├── PlaylistManager/
-│   └── SearchService/
-├── Infrastructure/
-│   └── Storage/
-│       └── DataModels/
-├── Sources/
-│   └── ImplementedSources/
+├── Core/
+│   ├── Domain/
+│   │   └── Tracks/
+│   ├── Application/
+│   │   ├── SearchService/
+│   │   ├── PlaylistManager/
+│   │   └── PlaybackController/
+│   ├── Audio/
+│   ├── Infrastructure/
+│   │   ├── Network/
+│   │   └── Storage/
+│   │       └── DataModels/
+│   └── Sources/
+│       └── ImplementedParsers/
 ├── ViewModels/
 └── Views/
 
 docs/
 └── diagrams/
-    ├── search-architecture.svg
-    ├── search-architecture.puml
-    ├── source-adapters.svg
-    ├── source-adapters.puml
-    ├── playback-architecture.svg
-    ├── playback-architecture.puml
-    ├── playlist-management.svg
-    ├── playlist-management.puml
-    ├── local-storage.svg
-    ├── local-storage.puml
-    ├── mvvm-architecture.svg
-    └── mvvm-architecture.puml
+    ├── 01-search-pipeline.svg / .puml
+    ├── 02-source-adapters.svg / .puml
+    ├── 03-track-models.svg / .puml
+    ├── 04-web-downloader.svg / .puml
+    ├── 05-library-scanning.svg / .puml
+    ├── 06-playlist-entity.svg / .puml
+    ├── 07-playlist-manager.svg / .puml
+    ├── 08-playback-controller.svg / .puml
+    ├── 09-audio-output.svg / .puml
+    ├── 10-storage-bootstrap.svg / .puml
+    ├── 11-storage-implementations.svg / .puml
+    ├── 12-desktop-mvvm.svg / .puml
+    └── 13-error-routing.svg / .puml
 ```
+
+## Technology stack
+
+| Technology | Role |
+| --- | --- |
+| **C# / .NET 10** | Application language and runtime. |
+| **Avalonia UI** | Desktop UI framework and XAML views. |
+| **CommunityToolkit.Mvvm** | Observable ViewModel base classes and MVVM helpers. |
+| **NAudio** | Audio file reading and playback. |
+| **HtmlAgilityPack** | Parsing HTML returned by music sources. |
+| **Microsoft Playwright** | Browser automation for file downloads. |
+| **TagLibSharp** | Reading audio metadata and embedded artwork. |
+| **System.Text.Json** | JSON persistence and lyrics-response parsing. |
+| **HttpClient** | HTTP requests for search pages, lyrics and cover images. |
+| **LRCLIB** | External lyrics lookup service. |
 
 ## Build and run
 
-The project targets .NET 10. On Windows, with the .NET 10 SDK installed, run these commands from the project directory:
+The project targets .NET 10. With the .NET 10 SDK installed, run these commands from the project directory:
 
-```powershell
+```bash
 dotnet restore
 dotnet build
 dotnet run
@@ -198,4 +208,4 @@ dotnet run
 
 ## License
 
-The project is intended to use the **GNU General Public License v3.0 only** (`GPL-3.0-only`). Before publishing or distributing the repository, make sure the `LICENSE` file contains the complete, unmodified GPL-3.0 text.
+MusicService is distributed under the **GNU General Public License v3.0 only** (`GPL-3.0-only`). See [LICENSE](LICENSE).

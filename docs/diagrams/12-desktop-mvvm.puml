@@ -1,0 +1,39 @@
+@startuml
+title Desktop startup and MVVM
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class App {
+  + Initialize(): void
+  + OnFrameworkInitializationCompleted(): void
+}
+class Application <<external>> {
+}
+class MainWindow {
+  + MainWindow()
+  - OnWindowClosing(): void
+  - AnimateFadeOutAsync(): Task
+}
+class Window <<external>> {
+}
+class MainViewModel {
+}
+abstract class ViewModelBase {
+}
+class ObservableObject <<external>> {
+}
+App --|> Application
+MainWindow --|> Window
+MainViewModel --|> ViewModelBase
+ViewModelBase --|> ObservableObject
+App ..> MainWindow : creates window
+App ..> MainViewModel : sets DataContext
+MainWindow --> MainViewModel : DataContext
+@enduml

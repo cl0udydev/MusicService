@@ -1,0 +1,39 @@
+@startuml
+title Persistence model implementations
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+interface IDataModel<TData> {
+  + DataPath: string
+  + Init(): void
+  + Save(data): Task
+  + Load(): Task<TData>
+}
+interface IPlaylistsDataModel {
+}
+interface IIndicesDataModel {
+}
+class PlaylistsDataModel {
+  - filePath: string
+  + Init(): void
+  + Load(): Task<Dictionary<int, Playlist>>
+  + Save(playlists): Task
+}
+class IndicesDataModel {
+  - filePath: string
+  + Init(): void
+  + Load(): Task<int>
+  + Save(index): Task
+}
+IPlaylistsDataModel --|> IDataModel<TData>
+IIndicesDataModel --|> IDataModel<TData>
+PlaylistsDataModel ..|> IPlaylistsDataModel
+IndicesDataModel ..|> IIndicesDataModel
+@enduml

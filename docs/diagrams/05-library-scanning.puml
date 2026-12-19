@@ -1,0 +1,40 @@
+@startuml
+title Local library scanning
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class MainPathDataModel {
+  - filePath: string
+  - mainPath: string
+  + Init(): void
+  + Load(): Task<string>
+  + Save(newPath): Task
+  + GetTracksFromDirectory(): List<DownloadedTrack>
+}
+class TagLib.File <<external>> {
+  + Tag
+  + Properties
+  + Create(path)
+}
+class AssetLoader <<external>> {
+  + Open(uri): Stream
+}
+class DownloadedTrack {
+  + Name: string
+  + Artist: string
+  + Duration: TimeSpan
+  + Path: string
+  + CoverBytes: byte[]
+  + LyricsLink: string
+}
+MainPathDataModel ..> TagLib.File : reads audio metadata
+MainPathDataModel ..> AssetLoader : loads default cover
+MainPathDataModel ..> DownloadedTrack : creates library entries
+@enduml

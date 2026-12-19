@@ -1,0 +1,29 @@
+@startuml
+title Playlist domain entity
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class Playlist {
+  + Id: int
+  + Name: string
+  - _tracks: List<DownloadedTrack>
+  + AddTrack(track): void
+  + RemoveTrack(track): void
+  + ReplaceTracks(tracks): void
+  + ChangeName(name): void
+}
+class DownloadedTrack {
+  + Name: string
+  + Artist: string
+  + Duration: TimeSpan
+  + Path: string
+}
+Playlist *-- DownloadedTrack : contains
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+title Browser-based file download
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class WebDownloader <<static>> {
+  + DownloadFileByButtonClassAsync(targetFolder, buttonHtmlClass, pageUrl): Task<string>
+}
+class Playwright <<external>> {
+  + CreateAsync()
+}
+class Browser <<external>> {
+  + NewContextAsync()
+}
+class Page <<external>> {
+  + GotoAsync(url)
+  + Locator(selector)
+  + RunAndWaitForDownloadAsync()
+}
+class Download <<external>> {
+  + SuggestedFilename: string
+  + SaveAsAsync(path): Task
+}
+WebDownloader ..> Playwright : creates
+Playwright --> Browser : launches
+Browser --> Page : creates
+Page ..> Download : captures
+@enduml

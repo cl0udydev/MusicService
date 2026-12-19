@@ -1,0 +1,39 @@
+@startuml
+title Application data initialization
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class AppDataService <<static>> {
+  - appDataDirectory: string
+  + InitAppData(): void
+  + Playlists: IPlaylistsDataModel
+  + Indices: IIndicesDataModel
+  + MainPath: IMainPathDataModel
+}
+interface IPlaylistsDataModel {
+  + Init(): void
+  + Load(): Task<Dictionary<int, Playlist>>
+  + Save(data): Task
+}
+interface IIndicesDataModel {
+  + Init(): void
+  + Load(): Task<int>
+  + Save(data): Task
+}
+interface IMainPathDataModel {
+  + Init(): void
+  + Load(): Task<string>
+  + Save(data): Task
+  + GetTracksFromDirectory(): List<DownloadedTrack>
+}
+AppDataService --> IPlaylistsDataModel
+AppDataService --> IIndicesDataModel
+AppDataService --> IMainPathDataModel
+@enduml

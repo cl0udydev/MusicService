@@ -1,0 +1,33 @@
+@startuml
+title Track domain models
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+abstract class BaseTrack {
+  + Name: string
+  + Artist: string
+  + Duration: TimeSpan
+  + ToString(): string
+}
+class SearchedTrack {
+  + PageLink: string
+  + HtmlClass: string
+  + CoverLink: string
+}
+class DownloadedTrack {
+  + Path: string
+  + CoverBytes: byte[]
+  + LyricsLink: string
+  + Equals(other): bool
+  + GetHashCode(): int
+}
+SearchedTrack --|> BaseTrack
+DownloadedTrack --|> BaseTrack
+@enduml

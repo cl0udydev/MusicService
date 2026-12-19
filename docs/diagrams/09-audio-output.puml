@@ -1,0 +1,45 @@
+@startuml
+title Audio output service
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam nodesep 28
+skinparam ranksep 38
+hide empty members
+
+class AudioService {
+  - _audioReader: AudioFileReader?
+  - _outputDevice: WasapiPlayer?
+  - _currentFilePath: string?
+  - _requestedStopReason: PlaybackStopReason?
+  + PlayAsync(filePath): Task
+  + Stop(reason): void
+  + Pause(): void
+  + SetVolume(volume): void
+  + Seek(seconds): void
+  + TrackFinished: Action
+  + PlaybackStateChanged: Action<PlaybackState>
+}
+class AudioFileReader <<external>> {
+  + CurrentTime
+  + TotalTime
+  + Position
+}
+class WasapiPlayer <<external>> {
+  + Init(reader)
+  + Play()
+  + Pause()
+  + Stop()
+}
+enum PlaybackStopReason {
+  None
+  UserStopped
+  TrackSwitch
+}
+AudioService --> AudioFileReader : reads audio file
+AudioService --> WasapiPlayer : sends audio output
+AudioService ..> PlaybackStopReason : classifies stop requests
+@enduml
