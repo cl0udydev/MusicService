@@ -2,7 +2,7 @@ using System;
 
 namespace MusicService.Core.Domain.Tracks;
 
-public record class SearchedTrack : BaseTrack
+public class SearchedTrack : BaseTrack
 {
     public string PageLink { get; init; }
     public string HtmlClass { get; init; }

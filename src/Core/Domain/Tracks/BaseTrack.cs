@@ -2,7 +2,7 @@ using System;
 
 namespace MusicService.Core.Domain.Tracks;
 
-public abstract record class BaseTrack
+public abstract class BaseTrack
 {
     public string Name { get; init; }
     public string Artist { get; init; }
