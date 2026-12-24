@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using MusicService.Core.Domain;
@@ -36,14 +37,19 @@ public class PlaylistManager
 
     private async Task InitAsync()
     {
-        playlists[0] = new Playlist(0);
-        var baseTracks = AppDataService.MainPath.GetTracksFromDirectory();
-        if (baseTracks != null) playlists[0].ReplaceTracks(baseTracks);
 
         allocatedIdLimit = await AppDataService.Indices.Load();
         playlists = await AppDataService.Playlists.Load();
+
+        var baseTracks = AppDataService.MainPath.GetTracksFromDirectory();
+        playlists[0] = new Playlist(0);
+        playlists[0].ChangeName("Downloads");
         
-        foreach (var index in Enumerable.Range(1, allocatedIdLimit))
+        if (baseTracks != null) playlists[0].ReplaceTracks(baseTracks);
+
+        await RecreatePlaylistsAsync();
+        
+        foreach (var index in Enumerable.Range(1, allocatedIdLimit - 1))
         {
             if (!playlists.ContainsKey(index))
             {
@@ -97,6 +103,14 @@ public class PlaylistManager
 
         if (id == 0)
         {
+            try
+            {
+                File.Delete(track.Path);
+            }
+            catch
+            {
+                
+            }
             await RecreatePlaylistsAsync();
             return;
         }
@@ -131,7 +145,7 @@ public class PlaylistManager
 
     private async Task ExpandPool()
     {
-        var range = Enumerable.Range(allocatedIdLimit + 1, PoolCoefficient);
+        var range = Enumerable.Range(allocatedIdLimit, PoolCoefficient);
 
         allocatedIdLimit += PoolCoefficient;
 
@@ -154,18 +168,13 @@ public class PlaylistManager
 
         foreach (var playlist in playlists.Values)
         {
-            foreach(var track in playlist.Tracks)
+            var tracksToRemove = playlist.Tracks
+                .Where(track => !baseTracksHashSet.Contains(track))
+                .ToList();
+
+            foreach (var track in tracksToRemove)
             {
-                if (!baseTracksHashSet.Contains(track))
-                {
-                    playlist.RemoveTrack(track);
-                }
-            }
-            
-            if (playlist.Tracks.Count == 0)
-            {
-                playlists.Remove(playlist.Id);
-                availableIds.Enqueue(playlist.Id);
+                playlist.RemoveTrack(track);
             }
         }
 

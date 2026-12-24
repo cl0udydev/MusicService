@@ -21,7 +21,7 @@ public class IndicesDataModel: IIndicesDataModel
     {
         if (!File.Exists(filePath)) 
         {
-            File.WriteAllText(filePath, "0");
+            File.WriteAllText(filePath, "1");
         }
     }
 

@@ -12,7 +12,11 @@ public static class WebDownloader
         string buttonHtmlClass,
         string pageUrl)
     {
-
+        Environment.SetEnvironmentVariable(
+            "PLAYWRIGHT_DRIVER_SEARCH_PATH",
+            AppContext.BaseDirectory
+        );
+        
         using IPlaywright playwright = await Playwright.CreateAsync();
         await using IBrowser? browser = await TryLaunchEdgeOrChromeAsync(playwright, headless: true);
 

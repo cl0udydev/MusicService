@@ -19,22 +19,20 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Closing += OnWindowClosing;
+        Closed += (_, _) => (DataContext as IDisposable)?.Dispose();
     }
 
-
-    private async void OnMinimizeClick(
-        object? sender,
-        RoutedEventArgs e)
+    private async void OnMinimizeClick(object? sender, RoutedEventArgs e)
     {
+        e.Handled = true;
+
         if (_minimizeAnimationStarted || _closeAnimationStarted)
             return;
 
         _minimizeAnimationStarted = true;
-
         try
         {
             await AnimateFadeOutAsync(180);
-
             WindowState = WindowState.Minimized;
             Opacity = 1;
         }
@@ -44,29 +42,22 @@ public partial class MainWindow : Window
         }
     }
 
-
-    private void OnCloseClick(
-        object? sender,
-        RoutedEventArgs e)
+    private void OnCloseClick(object? sender, RoutedEventArgs e)
     {
+        e.Handled = true;
         Close();
     }
 
-
-    private async void OnWindowClosing(
-        object? sender,
-        WindowClosingEventArgs e)
+    private async void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_allowClose)
             return;
 
         e.Cancel = true;
-
         if (_closeAnimationStarted)
             return;
 
         _closeAnimationStarted = true;
-
         try
         {
             await AnimateFadeOutAsync(250);
@@ -80,7 +71,6 @@ public partial class MainWindow : Window
         }
     }
 
-
     private async Task AnimateFadeOutAsync(double durationMs)
     {
         var animation = new Animation
@@ -93,18 +83,12 @@ public partial class MainWindow : Window
                 new KeyFrame
                 {
                     Cue = new Cue(0d),
-                    Setters =
-                    {
-                        new Setter(Visual.OpacityProperty, 1d)
-                    }
+                    Setters = { new Setter(Visual.OpacityProperty, 1d) }
                 },
                 new KeyFrame
                 {
                     Cue = new Cue(1d),
-                    Setters =
-                    {
-                        new Setter(Visual.OpacityProperty, 0d)
-                    }
+                    Setters = { new Setter(Visual.OpacityProperty, 0d) }
                 }
             }
         };
