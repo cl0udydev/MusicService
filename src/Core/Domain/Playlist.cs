@@ -9,6 +9,7 @@ namespace MusicService.Core.Domain;
 public class Playlist
 {
     public int Id { get; }
+    [JsonInclude]
     public string Name { get; private set; }
     
     [JsonInclude]
