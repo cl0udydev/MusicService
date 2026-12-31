@@ -10,7 +10,7 @@ public class HitmoResponseDataParser : ResponseDataParser
 {
     public override string FormingLink(string userInput)
     {
-        return $"https://rus.hitmos.fm/search?q={userInput.Trim().Replace(" ", "%")}";
+        return $"https://i.hitmos.fm/search?q={userInput.Trim().Replace(" ", "%")}";
     }
 
     public override List<SearchedTrack>? ExtractTracks(object inputData)

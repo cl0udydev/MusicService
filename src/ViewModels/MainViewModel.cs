@@ -110,6 +110,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private bool isInitialized;
 
     [ObservableProperty]
+    private bool isPlayerExpanded;
+
+    public bool IsLibraryLoading => !IsInitialized;
+    public bool IsEmptyView => IsInitialized && DisplayedTracks.Count == 0 && !IsBusy;
+
+    [ObservableProperty]
     private bool isPlaylistDialogOpen;
 
     [ObservableProperty]
@@ -217,6 +223,28 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     partial void OnVolumeChanged(double value)
     {
         _audioService.SetVolume((float)Math.Clamp(value, 0, 1));
+    }
+
+    partial void OnIsInitializedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsLibraryLoading));
+        OnPropertyChanged(nameof(IsEmptyView));
+    }
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsEmptyView));
+    }
+
+    partial void OnDisplayedTracksChanged(ObservableCollection<TrackItemViewModel> value)
+    {
+        OnPropertyChanged(nameof(IsEmptyView));
+    }
+
+    [RelayCommand]
+    private void TogglePlayerExpanded()
+    {
+        IsPlayerExpanded = !IsPlayerExpanded;
     }
 
     private void SelectSource(ResponseDataParser parser, string sourceName)
