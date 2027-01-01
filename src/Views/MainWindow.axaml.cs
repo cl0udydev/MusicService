@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
@@ -8,6 +9,8 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
 using Avalonia.Styling;
 using MusicService.ViewModels;
 
@@ -28,6 +31,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        ApplyApplicationAccentColor();
 
         // Apply the minimums in code as well as XAML so the native resize limits
         // are configured before the window is first shown.
@@ -50,6 +55,23 @@ public partial class MainWindow : Window
         // The first frame is transparent; the window fades into view after it is shown.
         Opacity = 0;
         ExpandedPlayerPanel.Opacity = 0;
+    }
+
+    private static void ApplyApplicationAccentColor()
+    {
+        const string accentHex = "#8B8FF5";
+        var application = Application.Current;
+        if (application == null)
+            return;
+
+        // Fluent controls (including native-looking selection and slider states)
+        // use the application palette's accent color. Keep every theme variant
+        // on the same MusicService accent instead of inheriting the Windows color.
+        foreach (var fluentTheme in application.Styles.OfType<FluentTheme>())
+        {
+            foreach (var palette in fluentTheme.Palettes.Values)
+                palette.Accent = Color.Parse(accentHex);
+        }
     }
 
     private void AttachViewModel()
