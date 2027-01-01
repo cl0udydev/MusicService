@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using MusicService.Core.Infrastructure.Network;
+using MusicService.Core.Infrastructure.Storage;
 using MusicService.Core.Sources;
 
 namespace MusicService.Core.Applic.SearchService;
@@ -40,12 +41,28 @@ public class SearchService
 
     public async Task<SearchResult> SearchLyrics(string lyricsUrl)
     {
+        if (LyricsCache.lyrics.TryGetValue(lyricsUrl, out var cachedLyrics))
+        {
+            return new SearchResult(SearchResultType.Successfully, cachedLyrics, "successfully");
+        }
+
         var document = await _httpService.GetJsonResponseAsync(lyricsUrl, null);
 
         if (document is null)
             return new SearchResult(SearchResultType.Failed, "lyrics page not found");
 
-        return _parser.ParseLyrics(document);
+        var result = _parser.ParseLyrics(document);
+        
+        if (result.Lyrics == null)
+        {
+            LyricsCache.lyrics[lyricsUrl] = "Lyrics not found";
+        }
+        else
+        {
+            LyricsCache.lyrics[lyricsUrl] = result.Lyrics;
+        }
+
+        return result;
     }
 
 
