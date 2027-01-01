@@ -17,7 +17,7 @@
         CanResize="True"
         CanMaximize="True"
         ExtendClientAreaToDecorationsHint="True"
-        WindowDecorations="None"
+        WindowDecorations="BorderOnly"
         Background="#11100F"
         Icon="/Assets/logo.ico"
         Title="MusicService">
@@ -91,6 +91,13 @@
         <Style Selector="Button.CloseButton:pointerover">
             <Setter Property="Background" Value="#B84B3C" />
             <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.TitleBarButton.CloseButton">
+            <Setter Property="FontFamily" Value="Arial" />
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
 
         <Style Selector="TextBox.SearchBox">
@@ -212,6 +219,34 @@
             <Setter Property="BorderBrush" Value="#E09568" />
         </Style>
 
+        <Style Selector="Button.ExpandedPlayerCloseButton">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="MinWidth" Value="48" />
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="#39291F" />
+            <Setter Property="BorderBrush" Value="#76513B" />
+            <Setter Property="Foreground" Value="#F0B58D" />
+            <Setter Property="FontFamily" Value="Arial" />
+            <Setter Property="FontSize" Value="30" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.16" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.16" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.ExpandedPlayerCloseButton:pointerover">
+            <Setter Property="Background" Value="#68442F" />
+            <Setter Property="BorderBrush" Value="#D58B60" />
+            <Setter Property="Foreground" Value="#FFF0E3" />
+        </Style>
+
         <Style Selector="Button.ExpandPlayerButton">
             <Setter Property="Width" Value="36" />
             <Setter Property="Height" Value="36" />
@@ -241,6 +276,21 @@
         </Style>
         <Style Selector="Button.ExpandPlayerButton:pressed">
             <Setter Property="Background" Value="#734A31" />
+        </Style>
+
+        <Style Selector="MenuItem">
+            <Setter Property="Foreground" Value="#F2E9E0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="MenuItem:pointerover">
+            <Setter Property="Foreground" Value="#FFF2E8" />
+            <Setter Property="Background" Value="#68442F" />
+        </Style>
+        <Style Selector="MenuItem:pressed">
+            <Setter Property="Foreground" Value="#FFF2E8" />
+            <Setter Property="Background" Value="#805238" />
         </Style>
 
         <Style Selector="ListBox">
@@ -276,7 +326,7 @@
         </Style>
     </Window.Styles>
 
-    <Grid RowDefinitions="42,*">
+    <Grid x:Name="MainLayoutRoot" RowDefinitions="42,*">
         <!-- The familiar MusicService title bar is intentionally retained. -->
         <Border Grid.Row="0"
                 Background="#211A16"
@@ -290,7 +340,7 @@
                     </Border>
                     <TextBlock Text="MusicService" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
                     <TextBlock Text="cl0udydev" Foreground="#A99584" FontSize="12" Margin="7,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock Text="v.0.1" Foreground="#806F61" FontSize="11" Margin="2,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="v1.2" Foreground="#806F61" FontSize="11" Margin="2,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="0" VerticalAlignment="Stretch">
                     <Button Classes="TitleBarButton" WindowDecorationProperties.ElementRole="User" Content="—" Click="OnMinimizeClick" ToolTip.Tip="Minimize" />
@@ -301,20 +351,18 @@
         </Border>
 
         <Grid Grid.Row="1" RowDefinitions="*,166">
-            <Grid Grid.Row="0" ColumnDefinitions="232,*,304">
+            <Grid x:Name="WorkspaceGrid" Grid.Row="0" ColumnDefinitions="232,*,304">
                 <!-- Library / playlist sidebar -->
                 <Border Grid.Column="0" Background="#171310" BorderBrush="#34271F" BorderThickness="0,0,1,0" Padding="18,22,16,16">
-                    <Grid RowDefinitions="Auto,Auto,*,Auto">
-                        <TextBlock Grid.Row="0" Text="YOUR SPACE" Foreground="#9B806D" FontSize="10" FontWeight="Bold" LetterSpacing="1.5" Margin="8,0,0,17" />
-                        <Button Grid.Row="1" Classes="AccentButton" HorizontalAlignment="Stretch" Command="{Binding CreatePlaylistCommand}" IsEnabled="{Binding IsInitialized}" Margin="0,0,0,24" Height="43">
+                    <Grid RowDefinitions="Auto,*">
+                        <Button Grid.Row="0" Classes="AccentButton" HorizontalAlignment="Stretch" Command="{Binding CreatePlaylistCommand}" IsEnabled="{Binding IsInitialized}" Margin="0,0,0,24" Height="43">
                             <StackPanel Orientation="Horizontal" Spacing="9">
                                 <TextBlock Text="＋" FontSize="18" VerticalAlignment="Center" />
                                 <TextBlock Text="New playlist" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Grid Grid.Row="2" RowDefinitions="Auto,*">
-                            <TextBlock Grid.Row="0" Text="COLLECTION" Foreground="#806F61" FontSize="10" FontWeight="Bold" LetterSpacing="1.2" Margin="8,0,0,8" />
-                            <ListBox Grid.Row="1" ItemsSource="{Binding Playlists}" SelectedItem="{Binding SelectedPlaylist, Mode=TwoWay}">
+                        <Grid Grid.Row="1" RowDefinitions="*">
+                            <ListBox Grid.Row="0" ItemsSource="{Binding Playlists}" SelectedItem="{Binding SelectedPlaylist, Mode=TwoWay}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <Grid ColumnDefinitions="34,*,32" ColumnSpacing="9" MinHeight="38">
@@ -342,19 +390,13 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </Grid>
-                        <Border Grid.Row="3" Background="#211A16" BorderBrush="#3A2A20" BorderThickness="1" CornerRadius="12" Padding="12">
-                            <StackPanel Spacing="5">
-                                <TextBlock Text="MUSIC SERVICE" Foreground="#E6B28E" FontSize="10" FontWeight="Bold" LetterSpacing="1" />
-                                <TextBlock Text="Your music, in one place." Foreground="#9B897B" FontSize="10" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
                     </Grid>
                 </Border>
 
                 <!-- Main library and search workspace -->
                 <Grid Grid.Column="1" RowDefinitions="78,*" Background="#1B1714">
                     <Border Grid.Row="0" Background="#1B1714" BorderBrush="#34271F" BorderThickness="0,0,0,1" Padding="22,14">
-                        <Grid ColumnDefinitions="156,*,46" ColumnSpacing="10" VerticalAlignment="Center">
+                        <Grid x:Name="SearchHeaderGrid" ColumnDefinitions="156,*,46" ColumnSpacing="10" VerticalAlignment="Center">
                             <Button Grid.Column="0" Height="44" Background="#2B211A" BorderBrush="#493326" ToolTip.Tip="Choose music source">
                                 <Button.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedLeft" ItemsSource="{Binding MusicSources}">
@@ -383,18 +425,11 @@
 
                     <Border x:Name="ContentTransitionHost" Grid.Row="1" Background="#1B1714" Padding="24,20,22,18">
                         <Grid RowDefinitions="Auto,Auto,*">
-                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,21">
+                            <Grid Grid.Row="0" ColumnDefinitions="*" Margin="0,0,0,21">
                                 <StackPanel Spacing="5">
-                                    <TextBlock Text="YOUR LISTENING SPACE" Foreground="#A17D65" FontSize="10" FontWeight="Bold" LetterSpacing="1.6" />
                                     <TextBlock Text="{Binding CurrentListTitle}" FontSize="26" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding DisplayedTracks.Count, StringFormat='{}{0} tracks in this view'}" Foreground="#A99584" FontSize="11" />
                                 </StackPanel>
-                                <Border Grid.Column="1" Background="#2B211A" BorderBrush="#493326" BorderThickness="1" CornerRadius="12" Padding="13,9" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" Spacing="7">
-                                        <Ellipse Width="7" Height="7" Fill="#D58B60" VerticalAlignment="Center" />
-                                        <TextBlock Text="LOCAL LIBRARY" Foreground="#C6A68D" FontSize="9" FontWeight="Bold" LetterSpacing="1" />
-                                    </StackPanel>
-                                </Border>
                             </Grid>
 
                             <Grid Grid.Row="1" ColumnDefinitions="48,*,96,42" Margin="7,0,3,7">
@@ -419,7 +454,7 @@
                                                             <Grid ColumnDefinitions="54,*,72" ColumnSpacing="12"
                                                                   HorizontalAlignment="Stretch"
                                                                   VerticalAlignment="Center">
-                                                                <Border Width="54" Height="54" CornerRadius="9" ClipToBounds="True" Background="#493326">
+                                                                <Border x:Name="FooterTrackCover" Width="54" Height="54" CornerRadius="9" ClipToBounds="True" Background="#493326">
                                                                     <Grid>
                                                                         <TextBlock Text="♫" Foreground="#F0B58D" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                                         <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
@@ -429,7 +464,7 @@
                                                                     <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                                     <TextBlock Text="{Binding Author}" Foreground="#A99584" FontSize="11" TextTrimming="CharacterEllipsis" />
                                                                 </StackPanel>
-                                                                <TextBlock Grid.Column="2" Text="{Binding Duration}" Foreground="#A99584" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="2" Text="{Binding Duration}" Foreground="#A99584" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                             </Grid>
                                                         </Button>
                                                         <Grid Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center">
@@ -483,7 +518,7 @@
                                         <Border Width="58" Height="58" CornerRadius="18" Background="#30231C">
                                             <TextBlock Text="♫" FontSize="29" Foreground="#D58B60" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
-                                        <TextBlock Text="A little quiet in here." FontSize="16" FontWeight="SemiBold" />
+                                        <TextBlock Text="No tracks yet." FontSize="16" FontWeight="SemiBold" />
                                         <TextBlock Text="Search for a track or add music to your library." FontSize="11" Foreground="#A99584" />
                                     </StackPanel>
                                 </Border>
@@ -493,13 +528,9 @@
                 </Grid>
 
                 <!-- Current track, lyrics and activity -->
-                <Border Grid.Column="2" Background="#171310" BorderBrush="#34271F" BorderThickness="1,0,0,0" Padding="18,20,18,14">
-                    <Grid RowDefinitions="Auto,Auto,*,Auto,100">
-                        <StackPanel Grid.Row="0" Spacing="4" Margin="2,0,0,13">
-                            <TextBlock Text="NOW PLAYING" Foreground="#9B806D" FontSize="10" FontWeight="Bold" LetterSpacing="1.5" />
-                            <TextBlock Text="A little atmosphere." Foreground="#806F61" FontSize="11" />
-                        </StackPanel>
-                        <Border Grid.Row="1" Background="#241D18" BorderBrush="#493326" BorderThickness="1" CornerRadius="14" Padding="12" Margin="0,0,0,18">
+                <Border x:Name="NowPlayingSidebar" Grid.Column="2" Background="#171310" BorderBrush="#34271F" BorderThickness="1,0,0,0" Padding="18,20,18,14">
+                    <Grid RowDefinitions="Auto,*,Auto,100">
+                        <Border Grid.Row="0" Background="#241D18" BorderBrush="#493326" BorderThickness="1" CornerRadius="14" Padding="12" Margin="0,0,0,18">
                             <Grid ColumnDefinitions="78,*" ColumnSpacing="12">
                                 <Border Width="78" Height="78" CornerRadius="10" ClipToBounds="True" Background="#493326">
                                     <Grid>
@@ -510,11 +541,10 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5">
                                     <TextBlock Text="{Binding CurrentTrackName}" FontSize="12" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding CurrentTrackAuthor}" Foreground="#A99584" FontSize="10" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="ON YOUR PLAYER" Foreground="#C98A62" FontSize="8" FontWeight="Bold" LetterSpacing="1" Margin="0,5,0,0" />
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                        <Grid Grid.Row="1" RowDefinitions="Auto,*">
                             <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="1,0,0,10">
                                 <TextBlock Text="Lyrics" FontSize="18" FontWeight="Bold" />
                                 <TextBlock Grid.Column="1" Text="♪" Foreground="#C77B50" FontSize="17" VerticalAlignment="Center" />
@@ -523,11 +553,11 @@
                                 <TextBlock Text="{Binding CurrentLyrics}" Foreground="#C7B7A8" FontSize="12" LineHeight="21" TextWrapping="Wrap" />
                             </ScrollViewer>
                         </Grid>
-                        <StackPanel Grid.Row="3" Spacing="3" Margin="0,13,0,7">
+                        <StackPanel Grid.Row="2" Spacing="3" Margin="0,13,0,7">
                             <TextBlock Text="RECENT ACTIVITY" Foreground="#806F61" FontSize="9" FontWeight="Bold" LetterSpacing="1.3" />
                             <Border Height="1" Background="#34271F" />
                         </StackPanel>
-                        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding LogEntries}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -543,9 +573,9 @@
             <!-- Compact persistent player -->
             <Border Grid.Row="1" Background="#201914" BorderBrush="#493326" BorderThickness="0,1,0,0" Padding="20,10,20,12" ClipToBounds="False">
                 <Grid RowDefinitions="42,*" ClipToBounds="False">
-                    <Slider Grid.Row="0" Classes="PlayerSlider" Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=TwoWay}" SmallChange="1" LargeChange="5" Height="40" MinHeight="40" Margin="0,-5,0,0" VerticalAlignment="Top" ClipToBounds="False" />
-                    <Grid Grid.Row="1" ColumnDefinitions="260,*,250" ColumnSpacing="15" Margin="0,0,0,0">
-                        <Grid Grid.Column="0" ColumnDefinitions="54,*,38" ColumnSpacing="11" VerticalAlignment="Center">
+                    <Slider Grid.Row="0" Classes="PlayerSlider" Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=TwoWay}" SmallChange="1" LargeChange="5" Height="40" MinHeight="40" Margin="56,-5,56,0" VerticalAlignment="Top" ClipToBounds="False" />
+                    <Grid x:Name="PlayerFooterGrid" Grid.Row="1" ColumnDefinitions="260,*,Auto,230" ColumnSpacing="12" Margin="0,0,0,0">
+                        <Grid x:Name="FooterTrackInfoGrid" Grid.Column="0" ColumnDefinitions="54,*,38" ColumnSpacing="11" VerticalAlignment="Center">
                             <Border Width="54" Height="54" CornerRadius="9" ClipToBounds="True" Background="#493326">
                                 <Grid>
                                     <TextBlock Text="♫" Foreground="#F0B58D" FontSize="23" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -556,7 +586,7 @@
                                 <TextBlock Text="{Binding CurrentTrackName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding CurrentTrackAuthor}" Foreground="#A99584" FontSize="10" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
-                            <Button Grid.Column="2" Classes="ExpandPlayerButton" Content="⤢" Command="{Binding TogglePlayerExpandedCommand}" ToolTip.Tip="Expand player" />
+                            <Button x:Name="ExpandPlayerButton" Grid.Column="2" Classes="ExpandPlayerButton" Content="⤢" Command="{Binding TogglePlayerExpandedCommand}" ToolTip.Tip="Expand player" />
                         </Grid>
 
                         <Grid Grid.Column="1" ColumnDefinitions="40,40,48,40,40" ColumnSpacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -573,10 +603,14 @@
                             <ToggleButton Grid.Column="4" Classes="PlayerModeButton" Content="↻" IsChecked="{Binding IsRepeatEnabled, Mode=TwoWay}" Command="{Binding ToggleRepeatCommand}" ToolTip.Tip="Repeat" />
                         </Grid>
 
-                        <Grid Grid.Column="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
-                            <TextBlock Grid.Column="0" Text="{Binding CurrentPositionText}" Foreground="#A99584" FontSize="9" VerticalAlignment="Center" />
-                            <Slider Grid.Column="1" Classes="PlayerSlider" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay}" SmallChange="0.01" LargeChange="0.1" VerticalAlignment="Center" />
-                            <Button Grid.Column="2" Classes="GhostButton" Content="♫" Width="34" Height="34" Padding="0" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute / Unmute" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentPositionText}" Foreground="#D7BBA6" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="/" Foreground="#806F61" FontSize="10" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Duration}" Foreground="#D7BBA6" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Grid Grid.Column="3" ColumnDefinitions="*,34" ColumnSpacing="8" VerticalAlignment="Center">
+                            <Slider Grid.Column="0" Classes="PlayerSlider" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay}" SmallChange="0.01" LargeChange="0.1" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="GhostButton" Content="♫" Width="34" Height="34" Padding="0" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Mute / Unmute" />
                         </Grid>
                     </Grid>
                 </Grid>
@@ -587,11 +621,8 @@
                 <Border Margin="24" CornerRadius="22" Background="#211A16" BorderBrush="#5A4030" BorderThickness="1" Padding="30">
                     <Grid RowDefinitions="Auto,*" ColumnDefinitions="*">
                         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,18">
-                            <StackPanel Spacing="3">
-                                <TextBlock Text="NOW PLAYING" Foreground="#C98A62" FontSize="10" FontWeight="Bold" LetterSpacing="1.7" />
-                                <TextBlock Text="Take a moment. Stay in the music." Foreground="#A99584" FontSize="11" />
-                            </StackPanel>
-                            <Button Grid.Column="1" Classes="GhostButton" Content="⌄" FontSize="22" Width="40" Height="40" Padding="0" Command="{Binding TogglePlayerExpandedCommand}" ToolTip.Tip="Collapse player" />
+                            <TextBlock Text="{Binding CurrentTrackName}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Button Grid.Column="1" Classes="ExpandedPlayerCloseButton" Content="×" Command="{Binding TogglePlayerExpandedCommand}" ToolTip.Tip="Close expanded player" />
                         </Grid>
                         <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="34" VerticalAlignment="Center">
                             <Border Grid.Column="0" Width="260" Height="260" CornerRadius="18" ClipToBounds="True" Background="#493326" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -605,7 +636,7 @@
                                 <TextBlock Text="{Binding CurrentTrackAuthor}" Foreground="#B99D88" FontSize="15" />
                                 <Slider Classes="PlayerSlider" Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=TwoWay}" SmallChange="1" LargeChange="5" Margin="0,14,0,0" />
                                 <Grid ColumnDefinitions="Auto,*,Auto">
-                                    <TextBlock Text="{Binding CurrentPositionText}" Foreground="#A99584" FontSize="10" />
+                                    <TextBlock Text="{Binding CurrentPositionText}" Foreground="#A99584" FontSize="12" />
                                     <TextBlock Grid.Column="2" Text="{Binding Duration}" Foreground="#A99584" FontSize="10" />
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="0,13,0,0">
@@ -669,14 +700,5 @@
             </Grid>
         </Grid>
 
-        <!-- Resize hit areas for the custom borderless window frame. -->
-        <Border Grid.RowSpan="2" Height="6" VerticalAlignment="Top" Background="Transparent" WindowDecorationProperties.ElementRole="ResizeN" />
-        <Border Grid.RowSpan="2" Height="6" VerticalAlignment="Bottom" Background="Transparent" WindowDecorationProperties.ElementRole="ResizeS" />
-        <Border Grid.RowSpan="2" Width="6" HorizontalAlignment="Left" Background="Transparent" WindowDecorationProperties.ElementRole="ResizeW" />
-        <Border Grid.RowSpan="2" Width="6" HorizontalAlignment="Right" Background="Transparent" WindowDecorationProperties.ElementRole="ResizeE" />
-        <Border Grid.RowSpan="2" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" WindowDecorationProperties.ElementRole="ResizeNW" />
-        <Border Grid.RowSpan="2" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" WindowDecorationProperties.ElementRole="ResizeNE" />
-        <Border Grid.RowSpan="2" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" WindowDecorationProperties.ElementRole="ResizeSW" />
-        <Border Grid.RowSpan="2" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" WindowDecorationProperties.ElementRole="ResizeSE" />
     </Grid>
 </Window>

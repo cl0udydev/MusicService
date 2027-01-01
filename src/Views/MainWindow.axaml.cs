@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using Avalonia;
@@ -22,9 +22,21 @@ public partial class MainWindow : Window
     private int _playerTransitionVersion;
     private int _contentTransitionVersion;
 
+    private const double MinimumWindowWidth = 1350;
+    private const double MinimumWindowHeight = 850;
+
     public MainWindow()
     {
         InitializeComponent();
+
+        // Apply the minimums in code as well as XAML so the native resize limits
+        // are configured before the window is first shown.
+        MinWidth = MinimumWindowWidth;
+        MinHeight = MinimumWindowHeight;
+        CanResize = true;
+        CanMaximize = true;
+        Width = Math.Max(Width, MinWidth);
+        Height = Math.Max(Height, MinHeight);
         DataContextChanged += (_, _) => AttachViewModel();
         Opened += async (_, _) => await AnimateWindowInAsync();
         Closing += OnWindowClosing;
@@ -221,6 +233,10 @@ public partial class MainWindow : Window
     private void OnMaximizeClick(object? sender, RoutedEventArgs e)
     {
         e.Handled = true;
+
+        if (!CanMaximize)
+            return;
+
         WindowState = WindowState == WindowState.Maximized
             ? WindowState.Normal
             : WindowState.Maximized;
